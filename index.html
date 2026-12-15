@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<meta name="theme-color" content="#1e40af" />
+<link rel="manifest" href="./manifest.json" />
+<title>مُرشِّح الموردين الذكي</title>
+<style>
+  :root {
+    --bg: #f4f6fb;
+    --card: #ffffff;
+    --primary: #1e40af;
+    --primary-soft: #dbeafe;
+    --accent: #0f766e;
+    --accent-soft: #ccfbf1;
+    --warn: #b45309;
+    --warn-soft: #fef3c7;
+    --danger: #b91c1c;
+    --danger-soft: #fee2e2;
+    --text: #0f172a;
+    --muted: #64748b;
+    --border: #e2e8f0;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Arabic", Tahoma, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    padding-bottom: 84px;
+  }
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: var(--primary);
+    color: #fff;
+    padding: 12px 16px;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.15);
+  }
+  .topbar-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .app-title { font-size: 16px; font-weight: 800; }
+  .app-sub { font-size: 11px; opacity: 0.85; }
+  .user-pill {
+    background: rgba(255,255,255,0.16);
+    border: 1px solid rgba(255,255,255,0.3);
+    color: #fff;
+    border-radius: 999px;
+    padding: 5px 10px;
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .live-ticker {
+    margin-top: 8px;
+    background: rgba(0,0,0,0.18);
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 11.5px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .dot {
+    width: 8px; height: 8px; border-radius: 50%; background: #4ade80; flex-shrink: 0;
+  }
+  .container { padding: 14px; max-width: 640px; margin: 0 auto; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px;
+    margin-bottom: 12px;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+  }
+  .card-title { font-size: 14px; font-weight: 800; margin: 0 0 10px; display: flex; justify-content: space-between; align-items: center; }
+  label { display: block; font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 5px; }
+  select, input {
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    font-size: 14px;
+    font-family: inherit;
+    background: #fff;
+    color: var(--text);
+    margin-bottom: 10px;
+  }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .btn {
+    width: 100%;
+    border: none;
+    border-radius: 11px;
+    padding: 11px 14px;
+    font-size: 14px;
+    font-weight: 800;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-accent { background: var(--accent); color: #fff; }
+  .btn-soft { background: var(--primary-soft); color: var(--primary); padding: 7px 10px; font-size: 12px; width: auto; }
+  .supplier-item {
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+    margin-bottom: 10px;
+    background: #fff;
+  }
+  .supplier-item.top {
+    border-color: var(--accent);
+    background: #f0fdfa;
+  }
+  .badge {
+    display: inline-block;
+    padding: 3px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 800;
+  }
+  .badge-top { background: var(--accent-soft); color: var(--accent); }
+  .badge-busy { background: var(--danger-soft); color: var(--danger); }
+  .badge-free { background: var(--primary-soft); color: var(--primary); }
+  .badge-type { background: var(--warn-soft); color: var(--warn); }
+  .price-big { font-size: 17px; font-weight: 900; color: var(--primary); }
+  .meta { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .log-row {
+    border-bottom: 1px solid var(--border);
+    padding: 9px 0;
+    font-size: 12.5px;
+  }
+  .log-row:last-child { border-bottom: none; }
+  .fab {
+    position: fixed;
+    bottom: 72px;
+    left: 16px;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: 999px;
+    padding: 11px 16px;
+    font-size: 13px;
+    font-weight: 800;
+    box-shadow: 0 6px 18px rgba(15, 118, 110, 0.35);
+    cursor: pointer;
+    z-index: 25;
+  }
+  .bottom-nav {
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    background: #fff;
+    border-top: 1px solid var(--border);
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    z-index: 20;
+  }
+  .nav-btn {
+    border: none;
+    background: transparent;
+    padding: 9px 4px;
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .nav-btn.active { color: var(--primary); background: #eff6ff; }
+  .hidden { display: none; }
+  .toast {
+    position: fixed;
+    top: 76px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #0f172a;
+    color: #fff;
+    padding: 9px 16px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 700;
+    z-index: 50;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.2);
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-row">
+    <div>
+      <div class="app-title">مُرشِّح الموردين الذكي</div>
+      <div class="app-sub">تسجيل أسعار يومية وأسبوعية وترشيح البيعات</div>
+    </div>
+    <select id="activeEmployee" class="user-pill" onchange="switchEmployee()" style="width:auto;margin:0;color:#0f172a;background:#fff;">
+      <option value="سارة">الموظف: سارة</option>
+      <option value="أحمد">الموظف: أحمد</option>
+      <option value="محمود">الموظف: محمود</option>
+      <option value="كريم">الموظف: كريم</option>
+    </select>
+  </div>
+  <div class="live-ticker" id="liveTicker">
+    <span class="dot"></span>
+    <span id="tickerText">جاهز لتسجيل أسعار الموردين ومقارنة البيعات...</span>
+  </div>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+
+<div class="container">
+  <!-- TAB 1: RECOMMENDATION -->
+  <section id="tab-recommend">
+    <div class="card">
+      <div class="card-title">ترشيح أفضل مورد للبيعة الحالية</div>
+      <label for="recProduct">اختر المنتج</label>
+      <select id="recProduct" onchange="renderRecommendations()"></select>
+
+      <div class="grid-2">
+        <div>
+          <label for="recQty">الكمية المطلوبة في البيعة</label>
+          <input type="number" id="recQty" value="10" min="1" oninput="renderRecommendations()" />
+        </div>
+        <div>
+          <label for="recPeriod">اعتماد أسعار</label>
+          <select id="recPeriod" onchange="renderRecommendations()">
+            <option value="all">الأحدث (يومي + أسبوعي)</option>
+            <option value="daily">السعر اليومي فقط</option>
+            <option value="weekly">العرض الأسبوعي فقط</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div id="recommendationList"></div>
+  </section>
+
+  <!-- TAB 2: ADD PRICE -->
+  <section id="tab-price" class="hidden">
+    <div class="card">
+      <div class="card-title">إدخال سعر مورد جديد</div>
+      <label for="priceSupplier">المورد</label>
+      <select id="priceSupplier"></select>
+
+      <label for="priceProduct">المنتج</label>
+      <select id="priceProduct"></select>
+
+      <div class="grid-2">
+        <div>
+          <label for="priceValue">السعر (ج.م)</label>
+          <input type="number" id="priceValue" placeholder="مثال: 1450" min="1" step="0.5" />
+        </div>
+        <div>
+          <label for="priceType">نوع السعر</label>
+          <select id="priceType">
+            <option value="يومي">سعر اليوم</option>
+            <option value="أسبوعي">سعر الأسبوع</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div>
+          <label for="priceStock">الكمية المتاحة</label>
+          <input type="number" id="priceStock" value="50" min="1" />
+        </div>
+        <div>
+          <label for="priceRating">تقييم التزام المورد (1-5)</label>
+          <select id="priceRating">
+            <option value="5">5 - ممتاز</option>
+            <option value="4.5">4.5 - جيد جداً</option>
+            <option value="4">4 - جيد</option>
+            <option value="3">3 - متوسط</option>
+          </select>
+        </div>
+      </div>
+
+      <button class="btn btn-accent" onclick="savePriceEntry()">حفظ السعر وتحديث الترشيح</button>
+    </div>
+
+    <div class="card">
+      <div class="card-title">إضافة مورد أو منتج سريع</div>
+      <div class="grid-2">
+        <div>
+          <label for="newSupplierName">اسم مورد جديد</label>
+          <input type="text" id="newSupplierName" placeholder="مثال: شركة النور" />
+          <button class="btn btn-primary" onclick="addSupplier()">+ إضافة مورد</button>
+        </div>
+        <div>
+          <label for="newProductName">اسم منتج جديد</label>
+          <input type="text" id="newProductName" placeholder="مثال: كاميرا 8MP" />
+          <button class="btn btn-primary" onclick="addProduct()">+ إضافة منتج</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: SUPPLIERS -->
+  <section id="tab-suppliers" class="hidden">
+    <div class="card">
+      <div class="card-title">حالة الموردين والتعامل المتزامن</div>
+      <div class="meta" style="margin-bottom:10px;">
+        لو موظف بيتعامل مع مورد دلوقتي، تقدر تحدد حالة المورد عشان باقي الموظفين يشوفوا التنبيه.
+      </div>
+      <div id="suppliersStatusList"></div>
+    </div>
+  </section>
+
+  <!-- TAB 4: LOGS & DEALS -->
+  <section id="tab-logs" class="hidden">
+    <div class="card">
+      <div class="card-title">البيعات المعتمدة</div>
+      <div id="dealsList"><div class="meta">لم يتم اعتماد بيعات بعد.</div></div>
+    </div>
+    <div class="card">
+      <div class="card-title">سجل إدخال الأسعار اليومية والأسبوعية</div>
+      <div id="priceLogsList"></div>
+    </div>
+  </section>
+</div>
+
+<button class="fab" onclick="openTab('price')">+ إدخال سعر</button>
+
+<nav class="bottom-nav">
+  <button class="nav-btn active" id="nav-recommend" onclick="openTab('recommend')">ترشيح البيعة</button>
+  <button class="nav-btn" id="nav-price" onclick="openTab('price')">إدخال سعر</button>
+  <button class="nav-btn" id="nav-suppliers" onclick="openTab('suppliers')">الموردين</button>
+  <button class="nav-btn" id="nav-logs" onclick="openTab('logs')">السجل</button>
+</nav>
+
+<script>
+const STORAGE_KEY = "smart_supplier_recommender_v1";
+
+const defaultState = {
+  currentEmployee: "سارة",
+  products: ["كاميرا IP 4MP", "جهاز NVR 8 قنوات", "سويتش شبكة 24 بورت"],
+  suppliers: [
+    { id: "s1", name: "مورد الدلتا للتوريدات", rating: 4.8, busyWith: "أحمد" },
+    { id: "s2", name: "شركة الأفق التقني", rating: 4.5, busyWith: null },
+    { id: "s3", name: "مؤسسة السلام التجارية", rating: 4.2, busyWith: null }
+  ],
+  prices: [
+    { id: 1, supplierId: "s1", product: "كاميرا IP 4MP", price: 1420, type: "يومي", stock: 35, by: "أحمد", time: "اليوم 09:15 ص" },
+    { id: 2, supplierId: "s2", product: "كاميرا IP 4MP", price: 1380, type: "أسبوعي", stock: 60, by: "سارة", time: "أمس" },
+    { id: 3, supplierId: "s3", product: "كاميرا IP 4MP", price: 1490, type: "يومي", stock: 20, by: "محمود", time: "اليوم 08:40 ص" },
+    { id: 4, supplierId: "s1", product: "جهاز NVR 8 قنوات", price: 3200, type: "أسبوعي", stock: 15, by: "كريم", time: "هذا الأسبوع" },
+    { id: 5, supplierId: "s2", product: "جهاز NVR 8 قنوات", price: 3120, type: "يومي", stock: 25, by: "سارة", time: "اليوم 10:00 ص" },
+    { id: 6, supplierId: "s2", product: "سويتش شبكة 24 بورت", price: 4650, type: "يومي", stock: 12, by: "أحمد", time: "اليوم 09:50 ص" },
+    { id: 7, supplierId: "s3", product: "سويتش شبكة 24 بورت", price: 4500, type: "أسبوعي", stock: 18, by: "كريم", time: "هذا الأسبوع" }
+  ],
+  deals: []
+};
+
+let state = loadState();
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return structuredClone(defaultState);
+    return { ...structuredClone(defaultState), ...JSON.parse(raw) };
+  } catch {
+    return structuredClone(defaultState);
+  }
+}
+
+function saveState() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+}
+
+function showToast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.remove("hidden");
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(() => el.classList.add("hidden"), 2400);
+}
+
+function openTab(tabName) {
+  ["recommend", "price", "suppliers", "logs"].forEach(t => {
+    document.getElementById("tab-" + t).classList.toggle("hidden", t !== tabName);
+    document.getElementById("nav-" + t).classList.toggle("active", t === tabName);
+  });
+  renderAll();
+}
+
+function switchEmployee() {
+  state.currentEmployee = document.getElementById("activeEmployee").value;
+  saveState();
+  showToast("تم التبديل إلى الموظف: " + state.currentEmployee);
+  renderAll();
+}
+
+function populateSelects() {
+  const pSelects = ["recProduct", "priceProduct"];
+  pSelects.forEach(id => {
+    const sel = document.getElementById(id);
+    const prev = sel.value;
+    sel.innerHTML = state.products.map(p => `<option value="${esc(p)}">${esc(p)}</option>`).join("");
+    if (prev && state.products.includes(prev)) sel.value = prev;
+  });
+
+  const sSel = document.getElementById("priceSupplier");
+  const prevS = sSel.value;
+  sSel.innerHTML = state.suppliers.map(s => `<option value="${s.id}">${esc(s.name)}</option>`).join("");
+  if (prevS && state.suppliers.some(s => s.id === prevS)) sSel.value = prevS;
+
+  document.getElementById("activeEmployee").value = state.currentEmployee;
+}
+
+function getLatestPriceForSupplier(supplierId, product, periodFilter) {
+  const matches = state.prices.filter(p => {
+    if (p.supplierId !== supplierId || p.product !== product) return false;
+    if (periodFilter === "daily") return p.type === "يومي";
+    if (periodFilter === "weekly") return p.type === "أسبوعي";
+    return true;
+  });
+  if (!matches.length) return null;
+  return matches[matches.length - 1];
+}
+
+function renderRecommendations() {
+  const product = document.getElementById("recProduct").value;
+  const qty = Math.max(1, Number(document.getElementById("recQty").value) || 1);
+  const period = document.getElementById("recPeriod").value;
+  const container = document.getElementById("recommendationList");
+
+  const candidates = [];
+  for (const s of state.suppliers) {
+    const entry = getLatestPriceForSupplier(s.id, product, period);
+    if (!entry) continue;
+    candidates.push({ supplier: s, entry });
+  }
+
+  if (!candidates.length) {
+    container.innerHTML = `<div class="card"><div class="meta">لا توجد أسعار مسجلة لهذا المنتج بالفلتر المختار. أضف سعراً من تبويب "إدخال سعر".</div></div>`;
+    return;
+  }
+
+  const minPrice = Math.min(...candidates.map(c => c.entry.price));
+  const scored = candidates.map(c => {
+    const priceRatio = minPrice / c.entry.price; // 1.0 is cheapest
+    const ratingNorm = c.supplier.rating / 5;
+    const stockBonus = c.entry.stock >= qty ? 1 : 0.7;
+    const score = priceRatio * 0.65 + ratingNorm * 0.25 + stockBonus * 0.1;
+    return { ...c, score };
+  }).sort((a, b) => b.score - a.score);
+
+  container.innerHTML = scored.map((item, idx) => {
+    const isTop = idx === 0;
+    const total = item.entry.price * qty;
+    const busyOther = item.supplier.busyWith && item.supplier.busyWith !== state.currentEmployee;
+    const stockWarning = item.entry.stock < qty ? `متاح ${item.entry.stock} فقط (أقل من المطلوب)` : `متاح ${item.entry.stock} وحدة`;
+
+    return `
+      <div class="supplier-item ${isTop ? "top" : ""}">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+          <div>
+            ${isTop ? `<span class="badge badge-top">🥇 الأفضل للبيعة</span>` : `<span class="badge badge-free">#${idx + 1}</span>`}
+            <span class="badge badge-type">${esc(item.entry.type)}</span>
+            ${busyOther ? `<span class="badge badge-busy">يتعامل معه ${esc(item.supplier.busyWith)} الآن</span>` : ""}
+          </div>
+          <div class="price-big">${item.entry.price.toLocaleString("ar-EG")} ج.م</div>
+        </div>
+        <div style="font-weight:800;font-size:15px;margin-top:6px;">${esc(item.supplier.name)}</div>
+        <div class="meta">
+          تقييم: ⭐ ${item.supplier.rating} | ${esc(stockWarning)} | آخر تحديث بواسطة: <b>${esc(item.entry.by)}</b> (${esc(item.entry.time)})
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;gap:8px;">
+          <div style="font-size:13px;font-weight:800;">إجمالي (${qty}): ${total.toLocaleString("ar-EG")} ج.م</div>
+          <button class="btn btn-soft" onclick="confirmDeal('${item.supplier.id}', '${escJs(product)}', ${qty}, ${item.entry.price})">اعتماد البيعة</button>
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
+function savePriceEntry() {
+  const supplierId = document.getElementById("priceSupplier").value;
+  const product = document.getElementById("priceProduct").value;
+  const price = Number(document.getElementById("priceValue").value);
+  const type = document.getElementById("priceType").value;
+  const stock = Math.max(1, Number(document.getElementById("priceStock").value) || 1);
+  const rating = Number(document.getElementById("priceRating").value);
+
+  if (!price || price <= 0) {
+    showToast("من فضلك أدخل سعراً صحيحاً");
+    return;
+  }
+
+  const supplier = state.suppliers.find(s => s.id === supplierId);
+  if (supplier) supplier.rating = rating;
+
+  const now = new Date();
+  const timeLabel = now.toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" });
+
+  state.prices.push({
+    id: Date.now(),
+    supplierId,
+    product,
+    price,
+    type,
+    stock,
+    by: state.currentEmployee,
+    time: "اليوم " + timeLabel
+  });
+
+  document.getElementById("priceValue").value = "";
+  saveState();
+  document.getElementById("tickerText").textContent =
+    `${state.currentEmployee} سجل سعر (${type}) ${price.toLocaleString("ar-EG")} ج.م لـ ${product} عند ${supplier ? supplier.name : ""}`;
+  showToast("تم حفظ السعر وتحديث الترشيح");
+  openTab("recommend");
+}
+
+function addSupplier() {
+  const inp = document.getElementById("newSupplierName");
+  const name = inp.value.trim();
+  if (!name) return showToast("اكتب اسم المورد أولاً");
+  state.suppliers.push({ id: "s_" + Date.now(), name, rating: 4.5, busyWith: null });
+  inp.value = "";
+  saveState();
+  populateSelects();
+  showToast("تم إضافة المورد: " + name);
+}
+
+function addProduct() {
+  const inp = document.getElementById("newProductName");
+  const name = inp.value.trim();
+  if (!name) return showToast("اكتب اسم المنتج أولاً");
+  if (!state.products.includes(name)) state.products.push(name);
+  inp.value = "";
+  saveState();
+  populateSelects();
+  showToast("تم إضافة المنتج: " + name);
+}
+
+function toggleBusy(supplierId) {
+  const s = state.suppliers.find(x => x.id === supplierId);
+  if (!s) return;
+  if (s.busyWith === state.currentEmployee) {
+    s.busyWith = null;
+    showToast("تم إنهاء التعامل مع " + s.name);
+  } else {
+    s.busyWith = state.currentEmployee;
+    showToast("أنت الآن تتعامل مع " + s.name);
+  }
+  saveState();
+  renderAll();
+}
+
+function confirmDeal(supplierId, product, qty, unitPrice) {
+  const s = state.suppliers.find(x => x.id === supplierId);
+  state.deals.unshift({
+    id: Date.now(),
+    product,
+    supplierName: s ? s.name : supplierId,
+    qty,
+    unitPrice,
+    total: qty * unitPrice,
+    by: state.currentEmployee,
+    time: new Date().toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" })
+  });
+  saveState();
+  showToast("تم اعتماد البيعة مع " + (s ? s.name : "المورد"));
+  renderAll();
+}
+
+function renderSuppliersTab() {
+  const el = document.getElementById("suppliersStatusList");
+  el.innerHTML = state.suppliers.map(s => {
+    const isMine = s.busyWith === state.currentEmployee;
+    const isOther = s.busyWith && !isMine;
+    return `
+      <div class="supplier-item">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+          <div>
+            <div style="font-weight:800;">${esc(s.name)}</div>
+            <div class="meta">تقييم: ⭐ ${s.rating} | ${
+              s.busyWith
+                ? `<span class="badge ${isOther ? "badge-busy" : "badge-top"}">مشغول مع: ${esc(s.busyWith)}</span>`
+                : `<span class="badge badge-free">متاح</span>`
+            }</div>
+          </div>
+          <button class="btn btn-soft" onclick="toggleBusy('${s.id}')">${isMine ? "إنهاء التعامل" : "بدء تعامل"}</button>
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
+function renderLogsTab() {
+  const dealsEl = document.getElementById("dealsList");
+  if (!state.deals.length) {
+    dealsEl.innerHTML = `<div class="meta">لم يتم اعتماد بيعات بعد.</div>`;
+  } else {
+    dealsEl.innerHTML = state.deals.map(d => `
+      <div class="log-row">
+        <div><b>${esc(d.product)}</b> — ${esc(d.supplierName)}</div>
+        <div class="meta">كمية: ${d.qty} × ${d.unitPrice.toLocaleString("ar-EG")} = <b>${d.total.toLocaleString("ar-EG")} ج.م</b> | بواسطة: ${esc(d.by)} (${esc(d.time)})</div>
+      </div>
+    `).join("");
+  }
+
+  const logsEl = document.getElementById("priceLogsList");
+  const reversed = [...state.prices].reverse();
+  logsEl.innerHTML = reversed.map(p => {
+    const s = state.suppliers.find(x => x.id === p.supplierId);
+    return `
+      <div class="log-row">
+        <div><b>${esc(p.product)}</b> — ${esc(s ? s.name : p.supplierId)} <span class="badge badge-type">${esc(p.type)}</span></div>
+        <div class="meta">السعر: <b>${p.price.toLocaleString("ar-EG")} ج.م</b> | متاح: ${p.stock} | بواسطة: ${esc(p.by)} (${esc(p.time)})</div>
+      </div>
+    `;
+  }).join("");
+}
+
+function renderAll() {
+  populateSelects();
+  renderRecommendations();
+  renderSuppliersTab();
+  renderLogsTab();
+}
+
+function esc(str) {
+  return String(str ?? "").replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+}
+function escJs(str) {
+  return String(str ?? "").replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+}
+
+renderAll();
+
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch((error) => {
+      console.error("Service worker registration failed:", error);
+    });
+  });
+}
+</script>
+</body>
+</html>
