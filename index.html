@@ -45,6 +45,14 @@
     justify-content: space-between;
     gap: 10px;
   }
+  .account-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .account-actions .btn { width: auto; white-space: nowrap; }
   .app-title { font-size: 16px; font-weight: 800; }
   .app-sub { font-size: 11px; opacity: 0.85; }
   .user-pill {
@@ -174,6 +182,47 @@
   }
   .nav-btn.active { color: var(--primary); background: #eff6ff; }
   .hidden { display: none; }
+  .auth-screen {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: grid;
+    place-items: center;
+    padding: 18px;
+    background: var(--bg);
+    overflow-y: auto;
+  }
+  .auth-screen.hidden { display: none; }
+  .auth-card {
+    width: 100%;
+    max-width: 440px;
+    padding: 20px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    box-shadow: 0 8px 30px rgba(15, 23, 42, 0.12);
+  }
+  .auth-card h1, .auth-card h2 { margin: 0 0 10px; font-size: 20px; }
+  .auth-note {
+    padding: 10px;
+    margin-bottom: 14px;
+    border-radius: 10px;
+    background: var(--warn-soft);
+    color: #78350f;
+    font-size: 12px;
+    line-height: 1.6;
+  }
+  .auth-message { min-height: 20px; color: var(--danger); font-size: 12px; }
+  .account-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .account-row:last-child { border-bottom: none; }
+  .account-row .btn:disabled { opacity: 0.5; cursor: not-allowed; }
   .toast {
     position: fixed;
     top: 76px;
@@ -192,18 +241,44 @@
 </head>
 <body>
 
+<div id="authScreen" class="auth-screen" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+  <form id="authForm" class="auth-card">
+    <h1 id="authTitle">تسجيل الدخول</h1>
+    <div class="auth-note">هذه نسخة تجريبية محلية: الحسابات وكلمات المرور محفوظة على هذا الجهاز فقط، ولا توفر حماية حقيقية. لا تستخدم كلمة مرور حساسة.</div>
+    <label for="authEmployee">الاسم</label>
+    <select id="authEmployee"></select>
+    <label for="authPassword">كلمة المرور</label>
+    <input id="authPassword" type="password" autocomplete="current-password" required />
+    <div id="confirmPasswordField" class="hidden">
+      <label for="authPasswordConfirm">تأكيد كلمة المرور</label>
+      <input id="authPasswordConfirm" type="password" autocomplete="new-password" />
+    </div>
+    <div id="authMessage" class="auth-message" role="alert" aria-live="polite"></div>
+    <button id="authSubmit" class="btn btn-primary" type="submit">دخول</button>
+  </form>
+</div>
+
+<div id="accountManager" class="auth-screen hidden" role="dialog" aria-modal="true" aria-labelledby="accountManagerTitle">
+  <section class="auth-card">
+    <h2 id="accountManagerTitle">إدارة الحسابات</h2>
+    <p class="meta">يمكن للمدير إعادة تعيين كلمة مرور محلية؛ سيُطلب من المستخدم إنشاء كلمة جديدة على هذا الجهاز.</p>
+    <div id="accountList"></div>
+    <button class="btn btn-soft" type="button" onclick="closeAccountManager()">إغلاق</button>
+  </section>
+</div>
+
+<div id="appShell" inert>
 <div class="topbar">
   <div class="topbar-row">
     <div>
       <div class="app-title">مُرشِّح الموردين الذكي</div>
       <div class="app-sub">تسجيل أسعار يومية وأسبوعية وترشيح البيعات</div>
     </div>
-    <select id="activeEmployee" class="user-pill" onchange="switchEmployee()" style="width:auto;margin:0;color:#0f172a;background:#fff;">
-      <option value="سارة">الموظف: سارة</option>
-      <option value="أحمد">الموظف: أحمد</option>
-      <option value="محمود">الموظف: محمود</option>
-      <option value="كريم">الموظف: كريم</option>
-    </select>
+    <div class="account-actions">
+      <span id="activeAccount" class="user-pill"></span>
+      <button id="manageAccountsButton" class="btn btn-soft hidden" type="button" onclick="openAccountManager()">إدارة الحسابات</button>
+      <button class="btn btn-soft" type="button" onclick="logout()">تسجيل الخروج</button>
+    </div>
   </div>
   <div class="live-ticker" id="liveTicker">
     <span class="dot"></span>
@@ -244,6 +319,7 @@
   <section id="tab-price" class="hidden">
     <div class="card">
       <div class="card-title">إدخال سعر مورد جديد</div>
+      <div id="catalogSetupNotice" class="auth-note hidden">أضف المنتجات والموردين من حساب Eng Wael قبل تسجيل الأسعار.</div>
       <label for="priceSupplier">المورد</label>
       <select id="priceSupplier"></select>
 
@@ -280,10 +356,10 @@
         </div>
       </div>
 
-      <button class="btn btn-accent" onclick="savePriceEntry()">حفظ السعر وتحديث الترشيح</button>
+      <button id="savePriceEntryButton" class="btn btn-accent" onclick="savePriceEntry()">حفظ السعر وتحديث الترشيح</button>
     </div>
 
-    <div class="card">
+    <div id="supplierProductManagement" class="card">
       <div class="card-title">إضافة مورد أو منتج سريع</div>
       <div class="grid-2">
         <div>
@@ -332,44 +408,285 @@
   <button class="nav-btn" id="nav-suppliers" onclick="openTab('suppliers')">الموردين</button>
   <button class="nav-btn" id="nav-logs" onclick="openTab('logs')">السجل</button>
 </nav>
+</div>
 
 <script>
 const STORAGE_KEY = "smart_supplier_recommender_v1";
+const AUTH_STORAGE_KEY = "smart_supplier_recommender_auth_v1";
+const PASSWORD_HASH_ITERATIONS = 150000;
+const DEMO_DATA_VERSION = 2;
+const DEMO_PRODUCT_NAMES = new Set(["كاميرا IP 4MP", "جهاز NVR 8 قنوات", "سويتش شبكة 24 بورت"]);
+const DEMO_SUPPLIER_IDS = new Set(["s1", "s2", "s3"]);
+const DEMO_PRICE_IDS = new Set([1, 2, 3, 4, 5, 6, 7]);
+const USER_ACCOUNTS = [
+  { id: "youssef", name: "Youssef", role: "employee" },
+  { id: "eslam", name: "Eslam", role: "employee" },
+  { id: "ayman", name: "Ayman", role: "employee" },
+  { id: "eng-wael", name: "Eng Wael", role: "moderator" }
+];
+const LEGACY_EMPLOYEE_NAMES = {
+  "سارة": "Youssef",
+  "أحمد": "Eslam",
+  "محمود": "Ayman",
+  "كريم": "Eng Wael"
+};
 
 const defaultState = {
-  currentEmployee: "سارة",
-  products: ["كاميرا IP 4MP", "جهاز NVR 8 قنوات", "سويتش شبكة 24 بورت"],
-  suppliers: [
-    { id: "s1", name: "مورد الدلتا للتوريدات", rating: 4.8, busyWith: "أحمد" },
-    { id: "s2", name: "شركة الأفق التقني", rating: 4.5, busyWith: null },
-    { id: "s3", name: "مؤسسة السلام التجارية", rating: 4.2, busyWith: null }
-  ],
-  prices: [
-    { id: 1, supplierId: "s1", product: "كاميرا IP 4MP", price: 1420, type: "يومي", stock: 35, by: "أحمد", time: "اليوم 09:15 ص" },
-    { id: 2, supplierId: "s2", product: "كاميرا IP 4MP", price: 1380, type: "أسبوعي", stock: 60, by: "سارة", time: "أمس" },
-    { id: 3, supplierId: "s3", product: "كاميرا IP 4MP", price: 1490, type: "يومي", stock: 20, by: "محمود", time: "اليوم 08:40 ص" },
-    { id: 4, supplierId: "s1", product: "جهاز NVR 8 قنوات", price: 3200, type: "أسبوعي", stock: 15, by: "كريم", time: "هذا الأسبوع" },
-    { id: 5, supplierId: "s2", product: "جهاز NVR 8 قنوات", price: 3120, type: "يومي", stock: 25, by: "سارة", time: "اليوم 10:00 ص" },
-    { id: 6, supplierId: "s2", product: "سويتش شبكة 24 بورت", price: 4650, type: "يومي", stock: 12, by: "أحمد", time: "اليوم 09:50 ص" },
-    { id: 7, supplierId: "s3", product: "سويتش شبكة 24 بورت", price: 4500, type: "أسبوعي", stock: 18, by: "كريم", time: "هذا الأسبوع" }
-  ],
+  dataVersion: DEMO_DATA_VERSION,
+  currentEmployee: "Youssef",
+  products: [],
+  suppliers: [],
+  prices: [],
   deals: []
 };
 
 let state = loadState();
+let authRecords = loadAuthRecords();
+let authenticatedUser = null;
 
 function loadState() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return structuredClone(defaultState);
-    return { ...structuredClone(defaultState), ...JSON.parse(raw) };
+    const saved = JSON.parse(raw);
+    const loaded = { ...structuredClone(defaultState), ...saved };
+    if ((Number(saved.dataVersion) || 0) < DEMO_DATA_VERSION) {
+      loaded.products = loaded.products.filter(product => !DEMO_PRODUCT_NAMES.has(product));
+      loaded.suppliers = loaded.suppliers.filter(supplier => !DEMO_SUPPLIER_IDS.has(supplier.id));
+      loaded.prices = loaded.prices.filter(price => !DEMO_PRICE_IDS.has(price.id));
+      loaded.dataVersion = DEMO_DATA_VERSION;
+    }
+    loaded.currentEmployee = normalizeEmployeeName(loaded.currentEmployee);
+    if (Array.isArray(loaded.suppliers)) {
+      loaded.suppliers = loaded.suppliers.map(supplier => ({
+        ...supplier,
+        busyWith: normalizeEmployeeName(supplier.busyWith)
+      }));
+    }
+    if (Array.isArray(loaded.prices)) {
+      loaded.prices = loaded.prices.map(price => ({ ...price, by: normalizeEmployeeName(price.by) }));
+    }
+    if (Array.isArray(loaded.deals)) {
+      loaded.deals = loaded.deals.map(deal => ({ ...deal, by: normalizeEmployeeName(deal.by) }));
+    }
+    return loaded;
   } catch {
     return structuredClone(defaultState);
   }
 }
 
+function normalizeEmployeeName(name) {
+  return LEGACY_EMPLOYEE_NAMES[name] || name;
+}
+
 function saveState() {
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+}
+
+function loadAuthRecords() {
+  try {
+    const raw = localStorage.getItem(AUTH_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
+  } catch (error) {
+    console.error("Unable to read local demo accounts:", error);
+    return {};
+  }
+}
+
+function saveAuthRecords() {
+  localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(authRecords));
+}
+
+function bytesToBase64(bytes) {
+  return btoa(Array.from(bytes, byte => String.fromCharCode(byte)).join(""));
+}
+
+function base64ToBytes(value) {
+  return Uint8Array.from(atob(value), character => character.charCodeAt(0));
+}
+
+async function hashPassword(password, saltBase64) {
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(password),
+    "PBKDF2",
+    false,
+    ["deriveBits"]
+  );
+  const bits = await crypto.subtle.deriveBits(
+    {
+      name: "PBKDF2",
+      salt: base64ToBytes(saltBase64),
+      iterations: PASSWORD_HASH_ITERATIONS,
+      hash: "SHA-256"
+    },
+    key,
+    256
+  );
+  return Array.from(new Uint8Array(bits), byte => byte.toString(16).padStart(2, "0")).join("");
+}
+
+function hashesMatch(first, second) {
+  if (typeof first !== "string" || typeof second !== "string" || first.length !== second.length) return false;
+  let difference = 0;
+  for (let i = 0; i < first.length; i++) difference |= first.charCodeAt(i) ^ second.charCodeAt(i);
+  return difference === 0;
+}
+
+function setAuthMessage(message) {
+  document.getElementById("authMessage").textContent = message;
+}
+
+function updateAuthFields() {
+  const userId = document.getElementById("authEmployee").value;
+  const isFirstSignIn = !authRecords[userId];
+  const confirmField = document.getElementById("confirmPasswordField");
+  const passwordInput = document.getElementById("authPassword");
+  const confirmInput = document.getElementById("authPasswordConfirm");
+  confirmField.classList.toggle("hidden", !isFirstSignIn);
+  confirmInput.required = isFirstSignIn;
+  passwordInput.autocomplete = isFirstSignIn ? "new-password" : "current-password";
+  document.getElementById("authSubmit").textContent = isFirstSignIn
+    ? "إنشاء كلمة المرور وتسجيل الدخول"
+    : "دخول";
+  setAuthMessage(isFirstSignIn
+    ? "أول استخدام لهذا الحساب: أنشئ كلمة مرور من 8 أحرف على الأقل."
+    : "");
+  passwordInput.value = "";
+  confirmInput.value = "";
+}
+
+async function handleAuthSubmit(event) {
+  event.preventDefault();
+  const user = USER_ACCOUNTS.find(account => account.id === document.getElementById("authEmployee").value);
+  if (!user) return setAuthMessage("اختر اسماً صحيحاً.");
+  if (!window.crypto || !crypto.subtle) {
+    return setAuthMessage("هذا المتصفح لا يدعم التحقق المحلي. افتح التطبيق عبر HTTPS بمتصفح حديث.");
+  }
+
+  const password = document.getElementById("authPassword").value;
+  const record = authRecords[user.id];
+  try {
+    if (record) {
+      const submittedHash = await hashPassword(password, record.salt);
+      if (!hashesMatch(submittedHash, record.passwordHash)) {
+        return setAuthMessage("كلمة المرور غير صحيحة.");
+      }
+    } else {
+      const confirmation = document.getElementById("authPasswordConfirm").value;
+      if (password.length < 8) return setAuthMessage("يجب أن تتكون كلمة المرور من 8 أحرف على الأقل.");
+      if (password !== confirmation) return setAuthMessage("كلمتا المرور غير متطابقتين.");
+      const salt = new Uint8Array(16);
+      crypto.getRandomValues(salt);
+      const saltBase64 = bytesToBase64(salt);
+      authRecords[user.id] = {
+        salt: saltBase64,
+        passwordHash: await hashPassword(password, saltBase64)
+      };
+      try {
+        saveAuthRecords();
+      } catch (error) {
+        delete authRecords[user.id];
+        throw error;
+      }
+    }
+
+    authenticatedUser = user;
+    state.currentEmployee = user.name;
+    saveState();
+    document.getElementById("authScreen").classList.add("hidden");
+    document.getElementById("appShell").inert = false;
+    updateAccountUI();
+    renderAll();
+  } catch (error) {
+    console.error("Local sign-in failed:", error);
+    setAuthMessage("تعذر حفظ بيانات الحساب في هذا المتصفح.");
+  }
+}
+
+function updateAccountUI() {
+  if (!authenticatedUser) return;
+  const roleLabel = authenticatedUser.role === "moderator" ? "Moderator" : "Employee";
+  document.getElementById("activeAccount").textContent = authenticatedUser.name + " · " + roleLabel;
+  document.getElementById("manageAccountsButton").classList.toggle(
+    "hidden",
+    authenticatedUser.role !== "moderator"
+  );
+  document.getElementById("supplierProductManagement").classList.toggle(
+    "hidden",
+    authenticatedUser.role !== "moderator"
+  );
+}
+
+function logout() {
+  if (!authenticatedUser) return;
+  authenticatedUser = null;
+  document.getElementById("appShell").inert = true;
+  document.getElementById("authPassword").value = "";
+  document.getElementById("authEmployee").value = USER_ACCOUNTS[0].id;
+  document.getElementById("authScreen").classList.remove("hidden");
+  closeAccountManager();
+  updateAuthFields();
+}
+
+function openAccountManager() {
+  if (!authenticatedUser || authenticatedUser.role !== "moderator") {
+    return showToast("هذه الصفحة متاحة للمدير فقط");
+  }
+  renderAccountManager();
+  document.getElementById("appShell").inert = true;
+  document.getElementById("accountManager").classList.remove("hidden");
+}
+
+function closeAccountManager() {
+  document.getElementById("accountManager").classList.add("hidden");
+  document.getElementById("appShell").inert = !authenticatedUser;
+  if (authenticatedUser) document.getElementById("manageAccountsButton").focus();
+}
+
+function renderAccountManager() {
+  const list = document.getElementById("accountList");
+  list.innerHTML = USER_ACCOUNTS.map(account => {
+    const configured = Boolean(authRecords[account.id]);
+    const isCurrentUser = authenticatedUser && account.id === authenticatedUser.id;
+    const roleLabel = account.role === "moderator" ? "Moderator" : "Employee";
+    return `
+      <div class="account-row">
+        <div>
+          <strong>${esc(account.name)}</strong>
+          <div class="meta">${roleLabel} · ${configured ? "كلمة المرور مهيأة" : "بانتظار إنشاء كلمة المرور"}</div>
+        </div>
+        <button class="btn btn-soft" type="button" data-reset-account="${account.id}" ${!configured || isCurrentUser ? "disabled" : ""}>
+          إعادة التعيين
+        </button>
+      </div>
+    `;
+  }).join("");
+  list.querySelectorAll("[data-reset-account]").forEach(button => {
+    button.addEventListener("click", () => resetLocalAccount(button.dataset.resetAccount));
+  });
+}
+
+function resetLocalAccount(userId) {
+  if (!authenticatedUser || authenticatedUser.role !== "moderator") {
+    return showToast("هذه العملية متاحة للمدير فقط");
+  }
+  if (!authRecords[userId] || userId === authenticatedUser.id) return;
+  const account = USER_ACCOUNTS.find(item => item.id === userId);
+  if (!account || !window.confirm("سيُطلب من " + account.name + " إنشاء كلمة مرور جديدة على هذا الجهاز. متابعة؟")) return;
+  const previousRecord = authRecords[userId];
+  delete authRecords[userId];
+  try {
+    saveAuthRecords();
+    renderAccountManager();
+    showToast("تمت إعادة تعيين كلمة المرور المحلية");
+  } catch (error) {
+    authRecords[userId] = previousRecord;
+    console.error("Unable to reset local account:", error);
+    showToast("تعذر حفظ إعادة التعيين");
+  }
 }
 
 function showToast(msg) {
@@ -388,28 +705,25 @@ function openTab(tabName) {
   renderAll();
 }
 
-function switchEmployee() {
-  state.currentEmployee = document.getElementById("activeEmployee").value;
-  saveState();
-  showToast("تم التبديل إلى الموظف: " + state.currentEmployee);
-  renderAll();
-}
-
 function populateSelects() {
   const pSelects = ["recProduct", "priceProduct"];
   pSelects.forEach(id => {
     const sel = document.getElementById(id);
     const prev = sel.value;
-    sel.innerHTML = state.products.map(p => `<option value="${esc(p)}">${esc(p)}</option>`).join("");
+    sel.disabled = state.products.length === 0;
+    sel.innerHTML = state.products.length
+      ? state.products.map(p => `<option value="${esc(p)}">${esc(p)}</option>`).join("")
+      : `<option value="">أضف منتجاً أولاً</option>`;
     if (prev && state.products.includes(prev)) sel.value = prev;
   });
 
   const sSel = document.getElementById("priceSupplier");
   const prevS = sSel.value;
-  sSel.innerHTML = state.suppliers.map(s => `<option value="${s.id}">${esc(s.name)}</option>`).join("");
+  sSel.disabled = state.suppliers.length === 0;
+  sSel.innerHTML = state.suppliers.length
+    ? state.suppliers.map(s => `<option value="${s.id}">${esc(s.name)}</option>`).join("")
+    : `<option value="">أضف مورداً أولاً</option>`;
   if (prevS && state.suppliers.some(s => s.id === prevS)) sSel.value = prevS;
-
-  document.getElementById("activeEmployee").value = state.currentEmployee;
 }
 
 function getLatestPriceForSupplier(supplierId, product, periodFilter) {
@@ -424,10 +738,15 @@ function getLatestPriceForSupplier(supplierId, product, periodFilter) {
 }
 
 function renderRecommendations() {
+  const container = document.getElementById("recommendationList");
+  if (!state.products.length || !state.suppliers.length) {
+    container.innerHTML = `<div class="card"><div class="meta">ابدأ بإضافة منتجات وموردين من تبويب "إدخال سعر" باستخدام حساب Eng Wael، ثم سجّل الأسعار.</div></div>`;
+    return;
+  }
+
   const product = document.getElementById("recProduct").value;
   const qty = Math.max(1, Number(document.getElementById("recQty").value) || 1);
   const period = document.getElementById("recPeriod").value;
-  const container = document.getElementById("recommendationList");
 
   const candidates = [];
   for (const s of state.suppliers) {
@@ -480,6 +799,10 @@ function renderRecommendations() {
 }
 
 function savePriceEntry() {
+  if (!state.products.length || !state.suppliers.length) {
+    showToast("أضف المنتجات والموردين أولاً من حساب Eng Wael");
+    return;
+  }
   const supplierId = document.getElementById("priceSupplier").value;
   const product = document.getElementById("priceProduct").value;
   const price = Number(document.getElementById("priceValue").value);
@@ -487,6 +810,10 @@ function savePriceEntry() {
   const stock = Math.max(1, Number(document.getElementById("priceStock").value) || 1);
   const rating = Number(document.getElementById("priceRating").value);
 
+  if (!supplierId || !product) {
+    showToast("اختر مورداً ومنتجاً");
+    return;
+  }
   if (!price || price <= 0) {
     showToast("من فضلك أدخل سعراً صحيحاً");
     return;
@@ -518,24 +845,30 @@ function savePriceEntry() {
 }
 
 function addSupplier() {
+  if (!authenticatedUser || authenticatedUser.role !== "moderator") {
+    return showToast("إضافة الموردين متاحة للمدير فقط");
+  }
   const inp = document.getElementById("newSupplierName");
   const name = inp.value.trim();
   if (!name) return showToast("اكتب اسم المورد أولاً");
   state.suppliers.push({ id: "s_" + Date.now(), name, rating: 4.5, busyWith: null });
   inp.value = "";
   saveState();
-  populateSelects();
+  renderAll();
   showToast("تم إضافة المورد: " + name);
 }
 
 function addProduct() {
+  if (!authenticatedUser || authenticatedUser.role !== "moderator") {
+    return showToast("إضافة المنتجات متاحة للمدير فقط");
+  }
   const inp = document.getElementById("newProductName");
   const name = inp.value.trim();
   if (!name) return showToast("اكتب اسم المنتج أولاً");
   if (!state.products.includes(name)) state.products.push(name);
   inp.value = "";
   saveState();
-  populateSelects();
+  renderAll();
   showToast("تم إضافة المنتج: " + name);
 }
 
@@ -572,6 +905,10 @@ function confirmDeal(supplierId, product, qty, unitPrice) {
 
 function renderSuppliersTab() {
   const el = document.getElementById("suppliersStatusList");
+  if (!state.suppliers.length) {
+    el.innerHTML = `<div class="meta">لا يوجد موردون بعد. أضف الموردين من حساب Eng Wael.</div>`;
+    return;
+  }
   el.innerHTML = state.suppliers.map(s => {
     const isMine = s.busyWith === state.currentEmployee;
     const isOther = s.busyWith && !isMine;
@@ -608,6 +945,10 @@ function renderLogsTab() {
 
   const logsEl = document.getElementById("priceLogsList");
   const reversed = [...state.prices].reverse();
+  if (!reversed.length) {
+    logsEl.innerHTML = `<div class="meta">لا توجد أسعار مسجلة بعد.</div>`;
+    return;
+  }
   logsEl.innerHTML = reversed.map(p => {
     const s = state.suppliers.find(x => x.id === p.supplierId);
     return `
@@ -621,6 +962,9 @@ function renderLogsTab() {
 
 function renderAll() {
   populateSelects();
+  const missingCatalog = !state.products.length || !state.suppliers.length;
+  document.getElementById("catalogSetupNotice").classList.toggle("hidden", !missingCatalog);
+  document.getElementById("savePriceEntryButton").disabled = missingCatalog;
   renderRecommendations();
   renderSuppliersTab();
   renderLogsTab();
@@ -633,7 +977,19 @@ function escJs(str) {
   return String(str ?? "").replace(/\\/g, "\\\\").replace(/'/g, "\\'");
 }
 
-renderAll();
+function initializeAuth() {
+  document.getElementById("appShell").inert = true;
+  const selector = document.getElementById("authEmployee");
+  selector.innerHTML = USER_ACCOUNTS.map(account =>
+    `<option value="${account.id}">${esc(account.name)}${account.role === "moderator" ? " — Moderator" : ""}</option>`
+  ).join("");
+  selector.addEventListener("change", updateAuthFields);
+  document.getElementById("authForm").addEventListener("submit", handleAuthSubmit);
+  updateAuthFields();
+  selector.focus();
+}
+
+initializeAuth();
 
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
